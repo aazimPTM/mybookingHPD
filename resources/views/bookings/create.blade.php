@@ -3,6 +3,21 @@
 
 @section('content')
 
+    @php
+        $operatingSlots = [];
+        for ($hour = 7; $hour <= 18; $hour++) {
+            foreach ([0, 30] as $minute) {
+                if ($hour === 18 && $minute > 0) {
+                    break;
+                }
+                $val = sprintf('%02d:%02d', $hour, $minute);
+                $label = \Carbon\Carbon::createFromTime($hour, $minute)->format('h:i A');
+                $operatingSlots[$val] = $label;
+            }
+        }
+        $defaultDate = old('date', $selectedDate ?? request('date') ?? now()->format('Y-m-d'));
+    @endphp
+
     {{-- Breadcrumb --}}
     <nav class="mb-6 flex animate-fade-in-up">
         <a href="{{ route('rooms.index') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-purple-600 hover:text-purple-700 transition-colors">
@@ -20,7 +35,7 @@
             New Booking
         </div>
         <h1 class="text-4xl font-extrabold tracking-tight text-[#0f1419]">Book a <span class="text-gradient-blue">Room</span></h1>
-        <p class="mt-2 text-sm text-[#64748b]">Fill in the form below to submit a booking request.</p>
+        <p class="mt-2 text-sm text-[#64748b]">Fill in the form below to submit a booking request (Operating hours: 7:00 AM – 6:00 PM).</p>
     </div>
 
     {{-- Validation Errors --}}
@@ -115,7 +130,7 @@
                     </div>
                 </div>
 
-                {{-- Date --}}
+                {{-- Date (Ikut kalendar jika datang dari calendar, atau hari ini jika dari Browse Rooms) --}}
                 <div>
                     <label for="date" class="block text-sm font-bold text-[#334155] mb-2">
                         Date <span class="text-red-500">*</span>
@@ -127,32 +142,69 @@
                             </svg>
                         </div>
                         <input type="date" id="date" name="date"
-                               value="{{ old('date', now()->format('Y-m-d')) }}"
+                               value="{{ $defaultDate }}"
                                min="{{ now()->format('Y-m-d') }}"
                                required
                                class="auth-input input-icon-left {{ $errors->has('date') ? 'is-error' : '' }}">
                     </div>
                 </div>
 
-                {{-- Time Range --}}
+                {{-- Time Range (7:00 AM - 6:00 PM Sahaja) --}}
                 <div class="grid grid-cols-2 gap-4">
                     <div>
                         <label for="start_time" class="block text-sm font-bold text-[#334155] mb-2">
                             Start Time <span class="text-red-500">*</span>
                         </label>
-                        <input type="time" id="start_time" name="start_time"
-                               value="{{ old('start_time', '08:00') }}"
-                               required
-                               class="auth-input pl-4 pr-4 {{ $errors->has('start_time') ? 'is-error' : '' }}">
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                                <svg class="h-4 w-4 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                            </div>
+                            <select id="start_time" name="start_time" required
+                                    class="auth-input input-icon-left cursor-pointer appearance-none pr-10 {{ $errors->has('start_time') ? 'is-error' : '' }}">
+                                @foreach($operatingSlots as $timeVal => $timeLabel)
+                                    @if($timeVal !== '18:00')
+                                        <option value="{{ $timeVal }}" {{ old('start_time', '08:00') === $timeVal ? 'selected' : '' }}>
+                                            {{ $timeLabel }}
+                                        </option>
+                                    @endif
+                                @endforeach
+                            </select>
+                            <div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none">
+                                <svg class="h-4 w-4 text-[#94a3b8]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                                </svg>
+                            </div>
+                        </div>
                     </div>
+
                     <div>
                         <label for="end_time" class="block text-sm font-bold text-[#334155] mb-2">
                             End Time <span class="text-red-500">*</span>
                         </label>
-                        <input type="time" id="end_time" name="end_time"
-                               value="{{ old('end_time', '10:00') }}"
-                               required
-                               class="auth-input pl-4 pr-4 {{ $errors->has('end_time') ? 'is-error' : '' }}">
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                                <svg class="h-4 w-4 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                            </div>
+                            <select id="end_time" name="end_time" required
+                                    class="auth-input input-icon-left cursor-pointer appearance-none pr-10 {{ $errors->has('end_time') ? 'is-error' : '' }}">
+                                @foreach($operatingSlots as $timeVal => $timeLabel)
+                                    @if($timeVal !== '07:00')
+                                        <option value="{{ $timeVal }}" {{ old('end_time', '10:00') === $timeVal ? 'selected' : '' }}>
+                                            {{ $timeLabel }}
+                                        </option>
+                                    @endif
+                                @endforeach
+                            </select>
+                            <div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none">
+                                <svg class="h-4 w-4 text-[#94a3b8]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                                </svg>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -391,7 +443,6 @@
         let currentRoom = null;
         let currentSchedule = [];
         
-        // Auto-load jika ?room_id=... sedia terpilih
         if (roomSelect.value) {
             fetchRoomDetails();
         }
@@ -443,11 +494,18 @@
             return `<span class="${padding} bg-purple-50 text-purple-700 text-xs font-semibold rounded-lg border border-purple-200">${label}</span>`;
         }
 
+        function formatTime12Hour(timeStr24) {
+            const [hStr, mStr] = timeStr24.split(':');
+            let h = parseInt(hStr, 10);
+            const ampm = h >= 12 ? 'PM' : 'AM';
+            h = h % 12 || 12;
+            return `${String(h).padStart(2, '0')}:${mStr} ${ampm}`;
+        }
+
         function renderRoomDetails() {
             const data = currentRoom;
             if (!data) return;
 
-            // Desktop Card
             document.getElementById('rd-name').textContent = data.name;
             document.getElementById('rd-location').textContent = data.building || 'No Building Information';
             document.getElementById('rd-capacity').textContent = data.capacity + ' seats';
@@ -479,7 +537,6 @@
                 rdFac.innerHTML = data.facilities.map(f => formatFacilityBadge(f, false)).join('');
             } else rdFacCont.classList.add('hidden');
 
-            // Mobile Bottom Sheet
             document.getElementById('bs-name').textContent = data.name;
             document.getElementById('bs-location').textContent = data.building || 'No Building Information';
             document.getElementById('bs-capacity').textContent = data.capacity + ' seats';
@@ -515,11 +572,12 @@
         function renderSchedule() {
             const deskContainer = document.getElementById('timeline-container');
             const bsContainer = document.getElementById('bs-timeline-container');
-            const dateStr = new Date(dateInput.value).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            const dateStr = new Date(dateInput.value + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
             document.getElementById('schedule-date').textContent = dateStr;
             document.getElementById('bs-schedule-date').textContent = dateStr;
             
-            const startHour = 7, endHour = 21, totalMinutes = (endHour - startHour) * 60;
+            // Waktu Operasi: 7:00 AM (7) hingga 6:00 PM (18)
+            const startHour = 7, endHour = 18, totalMinutes = (endHour - startHour) * 60;
             const toMin = (t) => { const [h, m] = t.split(':').map(Number); return (h - startHour) * 60 + m; };
             const getStyle = (s, e) => {
                 const sM = Math.max(0, toMin(s)), eM = Math.min(totalMinutes, toMin(e));
@@ -527,10 +585,12 @@
             };
 
             let html = '';
-            for(let h = startHour; h <= endHour; h += 2) {
+            const tickHours = [7, 9, 11, 13, 15, 18];
+            tickHours.forEach(h => {
                 const pct = ((h - startHour) * 60 / totalMinutes) * 100;
-                html += `<div class="absolute top-0 bottom-0 border-l border-[#e2e7f0] z-0" style="left: ${pct}%;"><span class="absolute -top-5 -left-3 text-[10px] font-bold text-[#94a3b8]">${h}:00</span></div>`;
-            }
+                const ampmLabel = h === 12 ? '12PM' : (h > 12 ? `${h - 12}PM` : `${h}AM`);
+                html += `<div class="absolute top-0 bottom-0 border-l border-[#e2e7f0] z-0" style="left: ${pct}%;"><span class="absolute -top-5 -left-3 text-[10px] font-bold text-[#94a3b8]">${ampmLabel}</span></div>`;
+            });
             html += `<div class="absolute top-6 bottom-0 left-0 right-0 bg-[#fafbff] rounded-lg border border-[#eef1f8] z-0"></div>`;
 
             let hasApprovedConflict = false, hasPendingConflict = false;
@@ -554,10 +614,12 @@
             });
 
             if (selStart && selEnd && selStart < selEnd) {
+                const start12 = formatTime12Hour(selStart);
+                const end12 = formatTime12Hour(selEnd);
                 html += `<div class="absolute top-6 bottom-2 rounded-lg flex flex-col justify-between overflow-hidden bg-purple-500/90 border-2 border-purple-400 z-20 shadow-lg" style="${getStyle(selStart, selEnd)}">
-                    <div class="p-1.5"><span class="text-[10px] font-bold text-white block drop-shadow-md">Your Selection</span><span class="text-[9px] font-medium text-purple-100 block">${selStart}-${selEnd}</span></div>
+                    <div class="p-1.5"><span class="text-[10px] font-bold text-white block drop-shadow-md">Your Selection</span><span class="text-[9px] font-medium text-purple-100 block">${start12} - ${end12}</span></div>
                 </div>`;
-                updateStatusUI(hasApprovedConflict, hasPendingConflict, selStart, selEnd);
+                updateStatusUI(hasApprovedConflict, hasPendingConflict, start12, end12);
             } else hideStatusUI();
 
             deskContainer.innerHTML = html;
@@ -568,7 +630,7 @@
             let text, dotColor, barColor;
             if (approvedConflict) { text = 'Slot not available — already booked'; dotColor = 'bg-red-500'; barColor = 'border-red-200 bg-red-50 text-red-700'; }
             else if (pendingConflict) { text = 'Available, but there are pending requests'; dotColor = 'bg-amber-500'; barColor = 'border-amber-200 bg-amber-50 text-amber-700'; }
-            else { text = `Slot ${start}–${end} available · ${currentRoom?.capacity || ''} seats`; dotColor = 'bg-emerald-500'; barColor = 'border-emerald-200 bg-emerald-50 text-emerald-700'; }
+            else { text = `Slot ${start} – ${end} available · ${currentRoom?.capacity || ''} seats`; dotColor = 'bg-emerald-500'; barColor = 'border-emerald-200 bg-emerald-50 text-emerald-700'; }
 
             mobileStatusBar.classList.remove('hidden'); mobileStatusBar.classList.add('flex');
             document.getElementById('desk-status-text').textContent = text;

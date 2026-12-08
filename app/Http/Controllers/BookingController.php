@@ -33,7 +33,7 @@ class BookingController extends Controller
 
     /**
      * Show the booking creation form.
-     * If a room_id is passed via query string, pre-select that room.
+     * Pre-selects room_id and date if passed via query string from Calendar.
      */
     public function create(Request $request): View
     {
@@ -41,8 +41,9 @@ class BookingController extends Controller
         $selectedRoom = $request->query('room_id')
             ? Room::find($request->query('room_id'))
             : null;
+        $selectedDate = $request->query('date');
 
-        return view('bookings.create', compact('rooms', 'selectedRoom'));
+        return view('bookings.create', compact('rooms', 'selectedRoom', 'selectedDate'));
     }
 
     /**
@@ -158,6 +159,6 @@ class BookingController extends Controller
             })
             ->sortBy('capacity')
             ->take(3)
-            ->values(); // Reset keys
+            ->values();
     }
 }

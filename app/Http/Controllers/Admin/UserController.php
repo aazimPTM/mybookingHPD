@@ -14,7 +14,7 @@ use Illuminate\View\View;
 class UserController extends Controller
 {
     /**
-     * Display all users.
+     * Display all users (excluding Super Admin).
      * ONLY SUPER ADMIN CAN ACCESS.
      */
     public function index(): View
@@ -25,7 +25,10 @@ class UserController extends Controller
             abort(403, 'Only Super Admin can manage users.');
         }
         
-        $users = User::orderBy('name')->paginate(15);
+        // Sembunyikan akaun Super Admin daripada senarai Manage Users
+        $users = User::where('is_super', false)
+            ->orderBy('name')
+            ->paginate(15);
 
         return view('admin.users.index', compact('users'));
     }
@@ -78,7 +81,7 @@ class UserController extends Controller
             'email'       => $validated['email'],
             'phone'       => $validated['phone'],
             'office_no'   => $validated['office_no'] ?? null,
-            'password'    => $validated['password'], // Auto-hashed oleh cast 'password' => 'hashed' dalam User model
+            'password'    => $validated['password'],
             'description' => $validated['description'] ?? null,
             'is_admin'    => $isAdmin,
             'is_super'    => false,
@@ -106,6 +109,10 @@ class UserController extends Controller
         if (!$currentUser->isSuper()) {
             abort(403, 'Only Super Admin can edit users.');
         }
+
+        if ($user->is_super) {
+            abort(403, 'Super Admin account cannot be edited from Manage Users.');
+        }
         
         $rooms = Room::where('is_active', true)->orderBy('name')->get();
         
@@ -113,7 +120,7 @@ class UserController extends Controller
     }
 
     /**
-     * Update an existing user (termasuk menukar kata laluan oleh Super Admin).
+     * Update an existing user.
      * ONLY SUPER ADMIN CAN ACCESS.
      */
     public function update(Request $request, User $user): RedirectResponse
@@ -122,6 +129,10 @@ class UserController extends Controller
         
         if (!$currentUser->isSuper()) {
             abort(403, 'Only Super Admin can update users.');
+        }
+
+        if ($user->is_super) {
+            abort(403, 'Super Admin account cannot be updated from Manage Users.');
         }
         
         $validated = $request->validate([
@@ -137,11 +148,6 @@ class UserController extends Controller
             'assigned_rooms.*' => ['exists:rooms,id'],
         ]);
 
-        if ($user->id === $currentUser->id && $user->isSuper()) {
-            $validated['is_admin'] = true;
-            $validated['is_super'] = true;
-        }
-
         $isAdmin = $request->boolean('is_admin', false);
         
         $userData = [
@@ -154,7 +160,6 @@ class UserController extends Controller
             'is_admin'    => $isAdmin,
         ];
 
-        // Kemaskini password hanya jika Super Admin mengisi password baharu
         if ($request->filled('password')) {
             $userData['password'] = $validated['password'];
         }

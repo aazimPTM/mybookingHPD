@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Booking;
 use App\Models\Room;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -17,7 +18,6 @@ class CalendarController extends Controller
     {
         $user = Auth::user();
         
-        // Get rooms based on user role
         if ($user->isSuper()) {
             $rooms = Room::where('is_active', true)->orderBy('name')->get();
         } elseif ($user->isAdmin()) {
@@ -34,17 +34,17 @@ class CalendarController extends Controller
     }
 
     /**
-     * Get bookings for a specific date or date range (API).
+     * Get bookings for a specific date or date range (API) + available rooms (7 AM - 6 PM).
      */
     public function getBookings(Request $request)
     {
         $user = Auth::user();
         
-        // Range mode — for monthly calendar
+        // Range mode — untuk tanda tarikh bertempah pada kalendar bulanan
         if ($request->filled('start_date') && $request->filled('end_date')) {
             $request->validate([
                 'start_date' => ['required', 'date'],
-                'end_date' => ['required', 'date', 'after_or_equal:start_date'],
+                'end_date'   => ['required', 'date', 'after_or_equal:start_date'],
             ]);
             
             $query = Booking::with(['user', 'room'])
@@ -54,7 +54,6 @@ class CalendarController extends Controller
                 ])
                 ->whereIn('status', ['approved', 'pending']);
             
-            // Filter by role
             if ($user->isAdmin() && !$user->isSuper()) {
                 $assignedRoomIds = $user->assigned_rooms ?? [];
                 $query->whereIn('room_id', $assignedRoomIds);
@@ -62,17 +61,17 @@ class CalendarController extends Controller
             
             $bookings = $query->get();
             
-            // Group by date
             $groupedByDate = [];
             foreach ($bookings as $booking) {
+                if (!$booking->room) continue;
                 $dateKey = $booking->start_time->format('Y-m-d');
                 if (!isset($groupedByDate[$dateKey])) {
                     $groupedByDate[$dateKey] = [];
                 }
                 $groupedByDate[$dateKey][] = [
-                    'id' => $booking->id,
+                    'id'        => $booking->id,
                     'room_name' => $booking->room->name,
-                    'status' => $booking->status,
+                    'status'    => $booking->status,
                 ];
             }
             
@@ -81,7 +80,7 @@ class CalendarController extends Controller
             ]);
         }
         
-        // Single date mode — for showing bookings on a date
+        // Single date mode — senarai tempahan kanan + bilik available di bawah (7 AM - 6 PM)
         $request->validate([
             'date' => ['required', 'date'],
         ]);
@@ -93,35 +92,110 @@ class CalendarController extends Controller
             ->whereIn('status', ['approved', 'pending'])
             ->orderBy('start_time');
         
-        // Filter by role
         if ($user->isAdmin() && !$user->isSuper()) {
             $assignedRoomIds = $user->assigned_rooms ?? [];
             $query->whereIn('room_id', $assignedRoomIds);
         }
         
-        // Filter by room if provided
         if ($request->filled('room_id')) {
             $query->where('room_id', $request->room_id);
         }
         
-        $bookings = $query->get()->map(function ($booking) {
+        $rawBookings = $query->get();
+
+        $bookings = $rawBookings->map(function ($booking) {
             return [
-                'id' => $booking->id,
-                'date' => $booking->start_time->format('Y-m-d'),
-                'room_name' => $booking->room->name,
-                'room_building' => $booking->room->building,
-                'user_name' => $booking->user->name,
-                'start_time' => $booking->start_time->format('g:i A'),
-                'end_time' => $booking->end_time->format('g:i A'),
-                'purpose' => $booking->purpose,
-                'status' => $booking->status,
+                'id'            => $booking->id,
+                'date'          => $booking->start_time->format('Y-m-d'),
+                'room_name'     => $booking->room->name ?? 'Unknown Room',
+                'room_building' => $booking->room->building ?? '',
+                'user_name'     => $booking->user->name ?? 'Unknown User',
+                'start_time'    => $booking->start_time->format('g:i A'),
+                'end_time'      => $booking->end_time->format('g:i A'),
+                'purpose'       => $booking->purpose,
+                'status'        => $booking->status,
             ];
         });
+
+        // Kira bilik yang masih available antara 7:00 AM hingga 6:00 PM
+        $isPastDate = Carbon::parse($date)->lt(Carbon::today());
+        $availableRooms = [];
+
+        if (!$isPastDate) {
+            $dayStart = Carbon::parse($date . ' 07:00:00');
+            $dayEnd   = Carbon::parse($date . ' 18:00:00');
+
+            // Ambil semua tempahan pada tarikh ini untuk semua bilik aktif
+            $allDayBookings = Booking::whereDate('start_time', $date)
+                ->whereIn('status', ['approved', 'pending'])
+                ->orderBy('start_time')
+                ->get()
+                ->groupBy('room_id');
+
+            $activeRooms = Room::where('is_active', true)->orderBy('name')->get();
+
+            foreach ($activeRooms as $room) {
+                $roomBookings = $allDayBookings->get($room->id, collect());
+
+                // Gabungkan selang masa yang bertindih dalam waktu 7 AM - 6 PM
+                $intervals = [];
+                $bookedSlots = [];
+
+                foreach ($roomBookings as $b) {
+                    $bookedSlots[] = $b->start_time->format('g:i A') . ' - ' . $b->end_time->format('g:i A');
+
+                    $s = $b->start_time->lt($dayStart) ? $dayStart->copy() : $b->start_time->copy();
+                    $e = $b->end_time->gt($dayEnd) ? $dayEnd->copy() : $b->end_time->copy();
+
+                    if ($e->gt($s)) {
+                        $intervals[] = [$s->timestamp, $e->timestamp];
+                    }
+                }
+
+                // Kira jumlah minit yang telah ditempah antara 7:00 AM - 6:00 PM (660 minit)
+                $bookedMinutes = 0;
+                if (!empty($intervals)) {
+                    usort($intervals, fn($a, $b) => $a[0] <=> $b[0]);
+                    $merged = [$intervals[0]];
+
+                    for ($i = 1; $i < count($intervals); $i++) {
+                        $lastIdx = count($merged) - 1;
+                        if ($intervals[$i][0] <= $merged[$lastIdx][1]) {
+                            $merged[$lastIdx][1] = max($merged[$lastIdx][1], $intervals[$i][1]);
+                        } else {
+                            $merged[] = $intervals[$i];
+                        }
+                    }
+
+                    foreach ($merged as $m) {
+                        $bookedMinutes += ($m[1] - $m[0]) / 60;
+                    }
+                }
+
+                // Jika ditempah penuh 7 AM - 6 PM (>= 660 minit), sembunyikan bilik ini
+                if ($bookedMinutes >= 660) {
+                    continue;
+                }
+
+                $availableRooms[] = [
+                    'id'           => $room->id,
+                    'name'         => $room->name,
+                    'building'     => $room->building ?? 'Kompleks Pengurusan',
+                    'capacity'     => $room->capacity,
+                    'description'  => $room->description ?? 'Suitable for meetings and events.',
+                    'show_url'     => route('rooms.show', $room->id),
+                    'book_url'     => route('bookings.create', ['room_id' => $room->id, 'date' => $date]),
+                    'booked_slots' => $bookedSlots,
+                ];
+            }
+        }
         
         return response()->json([
-            'date' => $date,
-            'bookings' => $bookings,
-            'count' => $bookings->count(),
+            'date'            => $date,
+            'is_past'         => $isPastDate,
+            'bookings'        => $bookings,
+            'count'           => $bookings->count(),
+            'available_rooms' => $availableRooms,
         ]);
     }
 }

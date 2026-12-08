@@ -24,12 +24,13 @@ Route::middleware('guest')->group(function () {
     Route::get('/mybooking-register', [RegisterController::class, 'create'])->name('register');
     Route::post('/register', [RegisterController::class, 'store'])->name('register.store');
 
-    // ⭐ UPDATED: Guest Calendar (no login required)
+    // Guest Calendar (no login required)
     Route::get('/guest-calendar', [App\Http\Controllers\GuestCalendarController::class, 'index'])
         ->name('guest.calendar');
     Route::get('/guest-calendar/bookings', [App\Http\Controllers\GuestCalendarController::class, 'getBookings'])
         ->name('guest.calendar.bookings');
 });
+
 // ─────────────────────────────────────────────────────────────────────────────
 // EMAIL VERIFICATION ROUTES — Auth, but not yet verified
 // ─────────────────────────────────────────────────────────────────────────────
@@ -131,7 +132,7 @@ Route::middleware(['auth', 'is_super'])
     });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// TEST ROUTE — For debugging
+// TEST ROUTES — For debugging
 // ─────────────────────────────────────────────────────────────────────────────
 Route::get('/test-route', function () {
     dd('TESTING');
