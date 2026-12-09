@@ -6,29 +6,16 @@ use App\Models\Booking;
 use App\Models\Room;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class CalendarController extends Controller
 {
     /**
-     * Display the calendar view.
+     * Display the calendar view (seragam untuk Guest & Authenticated Users).
      */
     public function index(): View
     {
-        $user = Auth::user();
-        
-        if ($user->isSuper()) {
-            $rooms = Room::where('is_active', true)->orderBy('name')->get();
-        } elseif ($user->isAdmin()) {
-            $assignedRoomIds = $user->assigned_rooms ?? [];
-            $rooms = Room::whereIn('id', $assignedRoomIds)
-                ->where('is_active', true)
-                ->orderBy('name')
-                ->get();
-        } else {
-            $rooms = Room::where('is_active', true)->orderBy('name')->get();
-        }
+        $rooms = Room::where('is_active', true)->orderBy('name')->get();
 
         return view('calendar.index', compact('rooms'));
     }
@@ -38,29 +25,21 @@ class CalendarController extends Controller
      */
     public function getBookings(Request $request)
     {
-        $user = Auth::user();
-        
         // Range mode — untuk tanda tarikh bertempah pada kalendar bulanan
         if ($request->filled('start_date') && $request->filled('end_date')) {
             $request->validate([
                 'start_date' => ['required', 'date'],
                 'end_date'   => ['required', 'date', 'after_or_equal:start_date'],
             ]);
-            
-            $query = Booking::with(['user', 'room'])
+
+            $bookings = Booking::with(['user', 'room'])
                 ->whereBetween('start_time', [
                     $request->start_date . ' 00:00:00',
                     $request->end_date . ' 23:59:59'
                 ])
-                ->whereIn('status', ['approved', 'pending']);
-            
-            if ($user->isAdmin() && !$user->isSuper()) {
-                $assignedRoomIds = $user->assigned_rooms ?? [];
-                $query->whereIn('room_id', $assignedRoomIds);
-            }
-            
-            $bookings = $query->get();
-            
+                ->whereIn('status', ['approved', 'pending'])
+                ->get();
+
             $groupedByDate = [];
             foreach ($bookings as $booking) {
                 if (!$booking->room) continue;
@@ -74,33 +53,28 @@ class CalendarController extends Controller
                     'status'    => $booking->status,
                 ];
             }
-            
+
             return response()->json([
                 'dates' => $groupedByDate,
             ]);
         }
-        
+
         // Single date mode — senarai tempahan kanan + bilik available di bawah (7 AM - 6 PM)
         $request->validate([
             'date' => ['required', 'date'],
         ]);
-        
+
         $date = $request->date;
-        
+
         $query = Booking::with(['user', 'room'])
             ->whereDate('start_time', $date)
             ->whereIn('status', ['approved', 'pending'])
             ->orderBy('start_time');
-        
-        if ($user->isAdmin() && !$user->isSuper()) {
-            $assignedRoomIds = $user->assigned_rooms ?? [];
-            $query->whereIn('room_id', $assignedRoomIds);
-        }
-        
+
         if ($request->filled('room_id')) {
             $query->where('room_id', $request->room_id);
         }
-        
+
         $rawBookings = $query->get();
 
         $bookings = $rawBookings->map(function ($booking) {
@@ -117,15 +91,14 @@ class CalendarController extends Controller
             ];
         });
 
-        // Kira bilik yang masih available antara 7:00 AM hingga 6:00 PM
+        // Kira bilik yang masih available antara 7:00 AM hingga 6:00 PM (hanya diproses jika pengguna sudah log masuk)
         $isPastDate = Carbon::parse($date)->lt(Carbon::today());
         $availableRooms = [];
 
-        if (!$isPastDate) {
+        if (auth()->check() && !$isPastDate) {
             $dayStart = Carbon::parse($date . ' 07:00:00');
             $dayEnd   = Carbon::parse($date . ' 18:00:00');
 
-            // Ambil semua tempahan pada tarikh ini untuk semua bilik aktif
             $allDayBookings = Booking::whereDate('start_time', $date)
                 ->whereIn('status', ['approved', 'pending'])
                 ->orderBy('start_time')
@@ -137,7 +110,6 @@ class CalendarController extends Controller
             foreach ($activeRooms as $room) {
                 $roomBookings = $allDayBookings->get($room->id, collect());
 
-                // Gabungkan selang masa yang bertindih dalam waktu 7 AM - 6 PM
                 $intervals = [];
                 $bookedSlots = [];
 
@@ -189,7 +161,7 @@ class CalendarController extends Controller
                 ];
             }
         }
-        
+
         return response()->json([
             'date'            => $date,
             'is_past'         => $isPastDate,

@@ -14,6 +14,14 @@ use App\Http\Controllers\Admin\UserController as AdminUserController;
 use Illuminate\Support\Facades\Route;
 
 // ─────────────────────────────────────────────────────────────────────────────
+// PUBLIC CALENDAR ROUTES — Accessible before & after login (Unified View)
+// ─────────────────────────────────────────────────────────────────────────────
+Route::get('/guest-calendar', [CalendarController::class, 'index'])
+    ->name('guest.calendar');
+Route::get('/calendar/bookings', [CalendarController::class, 'getBookings'])
+    ->name('calendar.bookings');
+
+// ─────────────────────────────────────────────────────────────────────────────
 // GUEST ROUTES — Login & Register
 // ─────────────────────────────────────────────────────────────────────────────
 Route::middleware('guest')->group(function () {
@@ -23,12 +31,6 @@ Route::middleware('guest')->group(function () {
 
     Route::get('/mybooking-register', [RegisterController::class, 'create'])->name('register');
     Route::post('/register', [RegisterController::class, 'store'])->name('register.store');
-
-    // Guest Calendar (no login required)
-    Route::get('/guest-calendar', [App\Http\Controllers\GuestCalendarController::class, 'index'])
-        ->name('guest.calendar');
-    Route::get('/guest-calendar/bookings', [App\Http\Controllers\GuestCalendarController::class, 'getBookings'])
-        ->name('guest.calendar.bookings');
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -87,10 +89,7 @@ Route::middleware(['auth'])->group(function () {
     // ─────────────────────────────────────────────────────────────────────────
     // CALENDAR ROUTES — For all authenticated users
     // ─────────────────────────────────────────────────────────────────────────
-    Route::prefix('calendar')->name('calendar.')->group(function () {
-        Route::get('/', [CalendarController::class, 'index'])->name('index');
-        Route::get('/bookings', [CalendarController::class, 'getBookings'])->name('bookings');
-    });
+    Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar.index');
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

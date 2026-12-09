@@ -8,12 +8,22 @@
         subtitle="Review and manage all booking requests from users. Approve or reject with one click."
         :label="'Admin Panel · ' . now()->format('l, d F Y')">
 
-        <a href="{{ route('calendar.index') }}" class="hero-btn-secondary">
-            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5"/>
-            </svg>
-            View Calendar
-        </a>
+        <div class="flex flex-wrap items-center gap-3">
+            <a href="{{ route('bookings.create') }}"
+               class="hero-btn-secondary !bg-white !text-purple-700 hover:!bg-purple-50 !border-white shadow-lg shadow-purple-900/20 min-w-[165px] justify-center">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+                </svg>
+                Book a Room
+            </a>
+            <a href="{{ route('calendar.index') }}"
+               class="hero-btn-secondary min-w-[165px] justify-center">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5"/>
+                </svg>
+                View Calendar
+            </a>
+        </div>
     </x-hero-banner>
 
     {{-- Stats --}}
@@ -125,8 +135,22 @@
                                             {{ substr($booking->user->name, 0, 1) }}
                                         </div>
                                         <div class="min-w-0">
-                                            <p class="font-bold text-[#0f1419] text-sm">{{ $booking->user->name }}</p>
-                                            <p class="text-xs text-[#94a3b8] truncate max-w-[160px] font-medium">{{ $booking->user->email }}</p>
+                                            <div class="flex items-center gap-1.5">
+                                                <p class="font-bold text-[#0f1419] text-sm">{{ $booking->user->name }}</p>
+                                                @if($booking->user->isSuper())
+                                                    <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-purple-100 text-purple-700">Super Admin</span>
+                                                @elseif($booking->user->isAdmin())
+                                                    <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-100 text-indigo-700">Admin</span>
+                                                @endif
+                                            </div>
+                                            <p class="text-xs text-[#94a3b8] truncate max-w-[180px] font-medium">{{ $booking->user->email }}</p>
+                                            @if($booking->user->office_no || $booking->user->phone)
+                                                <p class="text-[11px] text-purple-600 font-semibold mt-0.5">
+                                                    @if($booking->user->office_no) Ext: {{ $booking->user->office_no }} @endif
+                                                    @if($booking->user->office_no && $booking->user->phone) · @endif
+                                                    @if($booking->user->phone) {{ $booking->user->phone }} @endif
+                                                </p>
+                                            @endif
                                         </div>
                                     </div>
                                 </td>
@@ -199,9 +223,9 @@
 
     {{-- Modals diletakkan di luar modern-card & table supaya tidak terpotong --}}
     @foreach($bookings as $booking)
-        {{-- View Modal --}}
-        <div id="view-modal-{{ $booking->id }}" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-[#0f1419]/60 backdrop-blur-md" onclick="if(event.target===this) this.classList.add('hidden')">
-            <div class="bg-white rounded-3xl p-6 shadow-2xl max-w-xl w-full mx-4 animate-scale-in">
+        {{-- View Modal (Full Details) --}}
+        <div id="view-modal-{{ $booking->id }}" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-[#0f1419]/60 backdrop-blur-md p-4" onclick="if(event.target===this) this.classList.add('hidden')">
+            <div class="bg-white rounded-3xl p-6 shadow-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto animate-scale-in">
                 <div class="flex items-center gap-3 mb-5 justify-between">
                     <div class="flex items-center gap-3">
                         <div class="icon-container h-10 w-10" style="background: linear-gradient(135deg, rgba(124, 58, 237, 0.15), rgba(99, 102, 241, 0.08));">
@@ -209,35 +233,81 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                             </svg>
                         </div>
-                        <h3 class="text-lg font-extrabold text-[#0f1419]">Booking Details</h3>
+                        <div>
+                            <h3 class="text-lg font-extrabold text-[#0f1419]">Booking Details</h3>
+                            <p class="text-xs text-[#94a3b8] font-semibold">Booking ID #{{ $booking->id }} · Submitted {{ $booking->created_at->format('j M Y, g:i A') }}</p>
+                        </div>
                     </div>
                     <x-badge :status="$booking->status" />
                 </div>
 
-                <div class="space-y-4 text-sm">
+                <div class="space-y-3.5 text-sm">
+                    {{-- Booked By + Contact Info (Phone, Extension & Unit/Description) --}}
                     <div class="bg-[#fafbff] rounded-xl p-4 border border-[#eef1f8]">
-                        <p class="text-xs font-bold text-[#94a3b8] uppercase tracking-widest mb-1">Booked By</p>
-                        <p class="font-bold text-[#0f1419]">{{ $booking->user->name }}</p>
-                        <p class="text-xs text-[#64748b] mt-0.5">{{ $booking->user->email }}</p>
+                        <p class="text-xs font-bold text-[#94a3b8] uppercase tracking-widest mb-2.5">Booked By</p>
+                        <div class="flex items-center gap-2.5 mb-3">
+                            <div class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-indigo-500 text-xs font-bold text-white">
+                                {{ substr($booking->user->name, 0, 1) }}
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <p class="font-bold text-[#0f1419]">{{ $booking->user->name }}</p>
+                                    @if($booking->user->isSuper())
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-700">Super Admin</span>
+                                    @elseif($booking->user->isAdmin())
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700">Admin</span>
+                                    @endif
+                                </div>
+                                <p class="text-xs text-[#64748b] mt-0.5">{{ $booking->user->email }}</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-3 border-t border-[#eef1f8]">
+                            <div class="bg-white rounded-lg px-3 py-2 border border-[#eef1f8]">
+                                <p class="text-[10px] font-bold text-[#94a3b8] uppercase tracking-wider">Phone Number</p>
+                                <p class="text-xs font-bold text-[#0f1419] mt-0.5">{{ $booking->user->phone ?: 'Not provided' }}</p>
+                            </div>
+                            <div class="bg-white rounded-lg px-3 py-2 border border-[#eef1f8]">
+                                <p class="text-[10px] font-bold text-[#94a3b8] uppercase tracking-wider">Extension Number</p>
+                                <p class="text-xs font-bold text-purple-700 mt-0.5">{{ $booking->user->office_no ?: 'Not provided' }}</p>
+                            </div>
+                            @if($booking->user->description)
+                                <div class="sm:col-span-2 bg-white rounded-lg px-3 py-2 border border-[#eef1f8]">
+                                    <p class="text-[10px] font-bold text-[#94a3b8] uppercase tracking-wider">Unit / Department</p>
+                                    <p class="text-xs font-semibold text-[#334155] mt-0.5">{{ $booking->user->description }}</p>
+                                </div>
+                            @endif
+                        </div>
                     </div>
+
+                    {{-- Room --}}
                     <div class="bg-[#fafbff] rounded-xl p-4 border border-[#eef1f8]">
                         <p class="text-xs font-bold text-[#94a3b8] uppercase tracking-widest mb-1">Room</p>
                         <p class="font-bold text-[#0f1419]">{{ $booking->room->name }}</p>
+                        @if($booking->room->building)
+                            <p class="text-xs text-[#64748b] mt-0.5">{{ $booking->room->building }}</p>
+                        @endif
                     </div>
+
+                    {{-- Date & Time --}}
                     <div class="bg-[#fafbff] rounded-xl p-4 border border-[#eef1f8]">
                         <p class="text-xs font-bold text-[#94a3b8] uppercase tracking-widest mb-1">Date & Time</p>
-                        <p class="font-bold text-[#0f1419]">{{ $booking->start_time->format('j M Y') }}</p>
+                        <p class="font-bold text-[#0f1419]">{{ $booking->start_time->format('l, j M Y') }}</p>
                         <p class="text-xs text-[#64748b] mt-0.5">{{ $booking->start_time->format('g:i A') }} – {{ $booking->end_time->format('g:i A') }}</p>
                     </div>
+
+                    {{-- Purpose --}}
                     @if($booking->purpose)
                         <div class="bg-[#fafbff] rounded-xl p-4 border border-[#eef1f8]">
                             <p class="text-xs font-bold text-[#94a3b8] uppercase tracking-widest mb-1">Purpose</p>
                             <p class="font-medium text-[#334155]">{{ $booking->purpose }}</p>
                         </div>
                     @endif
+
+                    {{-- Notes --}}
                     @if($booking->notes)
                         <div class="bg-amber-50 rounded-xl p-4 border border-amber-200">
-                            <p class="text-xs font-bold text-amber-700 uppercase tracking-widest mb-1">Notes</p>
+                            <p class="text-xs font-bold text-amber-700 uppercase tracking-widest mb-1">Admin Notes</p>
                             <p class="font-medium text-amber-800">{{ $booking->notes }}</p>
                         </div>
                     @endif
@@ -253,8 +323,8 @@
 
         @if($booking->isPending())
             {{-- Approve Modal --}}
-            <div id="approve-modal-{{ $booking->id }}" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-[#0f1419]/60 backdrop-blur-md" onclick="if(event.target===this) this.classList.add('hidden')">
-                <div class="bg-white rounded-3xl p-6 shadow-2xl max-w-lg w-full mx-4 animate-scale-in">
+            <div id="approve-modal-{{ $booking->id }}" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-[#0f1419]/60 backdrop-blur-md p-4" onclick="if(event.target===this) this.classList.add('hidden')">
+                <div class="bg-white rounded-3xl p-6 shadow-2xl max-w-lg w-full animate-scale-in">
                     <div class="flex items-center gap-3 mb-5">
                         <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 border border-emerald-200">
                             <svg class="h-6 w-6 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
@@ -287,8 +357,8 @@
             </div>
 
             {{-- Reject Modal --}}
-            <div id="reject-modal-{{ $booking->id }}" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-[#0f1419]/60 backdrop-blur-md" onclick="if(event.target===this) this.classList.add('hidden')">
-                <div class="bg-white rounded-3xl p-6 shadow-2xl max-w-lg w-full mx-4 animate-scale-in">
+            <div id="reject-modal-{{ $booking->id }}" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-[#0f1419]/60 backdrop-blur-md p-4" onclick="if(event.target===this) this.classList.add('hidden')">
+                <div class="bg-white rounded-3xl p-6 shadow-2xl max-w-lg w-full animate-scale-in">
                     <div class="flex items-center gap-3 mb-5">
                         <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-red-100 border border-red-200">
                             <svg class="h-6 w-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">

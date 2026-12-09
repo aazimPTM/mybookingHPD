@@ -10,10 +10,10 @@
 
     <title>@yield('title', 'MyBooking') — MyBooking</title>
 
-    <!-- Google Fonts — Plus Jakarta Sans (modern, geometric) -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Google Fonts — Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
@@ -29,18 +29,35 @@
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="flex h-16 items-center justify-between gap-4">
 
-                <!-- Brand -->
-                <a href="{{ auth()->check() ? (auth()->user()->is_admin ? route('admin.bookings.index') : route('dashboard')) : route('login') }}"
-                    class="flex items-center gap-3 font-bold text-lg tracking-tight flex-shrink-0 group">
-                    <div class="relative">
-                        <div class="absolute inset-0 bg-purple-500/30 rounded-xl blur-lg opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                        <img src="{{ asset('HPD Logo.png') }}" alt="HPD Logo"
-                             class="relative w-11 h-9 object-contain transition-transform duration-300 group-hover:scale-110">
-                    </div>
-                    <span class="text-[#1a1d29]">MyBooking<span class="text-gradient-blue">HPD</span></span>
-                </a>
+                <!-- Left: Brand + Guest "Login to Book Room" Button -->
+                <div class="flex items-center gap-4">
+                    <a href="{{ auth()->check() ? (auth()->user()->is_admin ? route('admin.bookings.index') : route('dashboard')) : route('login') }}"
+                        class="flex items-center gap-3 font-bold text-lg tracking-tight flex-shrink-0 group">
+                        <div class="relative">
+                            <div class="absolute inset-0 bg-purple-500/30 rounded-xl blur-lg opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                            <img src="{{ asset('HPD Logo.png') }}" alt="HPD Logo"
+                                 class="relative w-11 h-9 object-contain transition-transform duration-300 group-hover:scale-110">
+                        </div>
+                        <span class="text-[#1a1d29]">MyBooking<span class="text-gradient-blue">HPD</span></span>
+                    </a>
 
-                <!-- Nav Links -->
+                    @guest
+                        <div class="flex items-center gap-2">
+                            <a href="{{ route('login') }}"
+                               class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white
+                                      bg-gradient-to-br from-purple-600 to-indigo-500
+                                      hover:from-purple-500 hover:to-indigo-400
+                                      transition-all duration-200 shadow-lg shadow-purple-600/30 hover:-translate-y-0.5">
+                                <svg class="h-4 w-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                </svg>
+                                <span>Login to Book Room</span>
+                            </a>
+                        </div>
+                    @endguest
+                </div>
+
+                <!-- Nav Links (Authenticated) -->
                 @auth
                 <div class="hidden md:flex items-center gap-1 p-1 rounded-2xl"
                      style="background-color: #f8f9fc; border: 1px solid #eef0f5;">
@@ -124,7 +141,6 @@
                 <!-- Right Side -->
                 <div class="flex items-center gap-2 sm:gap-3 flex-shrink-0">
                     @auth
-                        <!-- User Info -->
                         <div class="hidden sm:flex items-center gap-2.5">
                             <a href="{{ route('profile.show') }}"
                                class="flex items-center gap-2.5 px-2 py-1 rounded-xl hover:bg-[#f8f9fc] transition-all group">
@@ -151,7 +167,6 @@
                             </a>
                         </div>
 
-                        <!-- Logout -->
                         <form action="{{ route('logout') }}" method="POST" class="hidden md:block" id="logout-form">
                             @csrf
                             <button type="button" onclick="openLogoutModal()"
@@ -167,7 +182,6 @@
                             </button>
                         </form>
 
-                        <!-- Hamburger -->
                         <button @click="mobileMenuOpen = !mobileMenuOpen" type="button"
                                 class="md:hidden inline-flex items-center justify-center p-2 rounded-xl
                                        text-[#4a5568] bg-white hover:bg-[#f8f9fc]
@@ -179,18 +193,6 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                             </svg>
                         </button>
-                    @else
-                        <a href="{{ route('login') }}"
-                            class="px-3.5 py-2 rounded-xl text-xs font-semibold text-[#4a5568] hover:text-[#1a1d29] hover:bg-white transition-all border border-[#e8eaf0]">
-                            Login
-                        </a>
-                        <a href="{{ route('register') }}"
-                            class="px-3.5 py-2 rounded-xl text-xs font-semibold text-white
-                                   bg-gradient-to-br from-purple-600 to-indigo-500
-                                   hover:from-purple-500 hover:to-indigo-400
-                                   transition-all shadow-lg shadow-purple-600/30 hover:-translate-y-0.5">
-                            Register
-                        </a>
                     @endauth
                 </div>
             </div>

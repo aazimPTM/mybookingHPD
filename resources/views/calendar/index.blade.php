@@ -17,7 +17,7 @@
         }
         .edge-scroll-cue {
             position: fixed;
-            right: 16px;
+            right: 20px;
             top: 52%;
             transform: translateY(-50%);
             z-index: 45;
@@ -27,7 +27,7 @@
             padding: 6px;
             display: inline-flex;
             align-items: center;
-            gap: 6px;
+            gap: 8px;
             cursor: pointer;
             transition: opacity 0.25s ease, transform 0.25s ease;
         }
@@ -134,14 +134,21 @@
                 <h2 id="available-rooms-heading" class="text-2xl font-extrabold text-[#0f1419] tracking-tight">
                     Available Rooms
                 </h2>
-                <p class="text-sm text-[#64748b] mt-0.5">Select an available room below to proceed with your booking for this date.</p>
+                <p class="text-sm text-[#64748b] mt-0.5">
+                    @auth
+                        Select an available room below to proceed with your booking for this date.
+                    @else
+                        View room availability below.
+                    @endauth
+                </p>
             </div>
         </div>
 
         <div id="available-rooms-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
     </div>
 
-    <button type="button" id="edge-scroll-cue" onclick="scrollToAvailableRooms()" class="edge-scroll-cue is-hidden" title="Scroll down to view available rooms" style="gap: 8px; right: 20px;">
+    {{-- Petunjuk Scroll Lutsinar di Tepi Paling Kanan Skrin --}}
+    <button type="button" id="edge-scroll-cue" onclick="scrollToAvailableRooms()" class="edge-scroll-cue is-hidden" title="Scroll down to view available rooms">
         <span style="font-size: 15px; line-height: 1.2;" class="font-extrabold text-purple-600 hover:text-purple-800 whitespace-nowrap" id="edge-scroll-text">
             Available Rooms
         </span>
@@ -156,6 +163,8 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const bookingsApiUrl = @json(route('calendar.bookings'));
+    const isAuthenticated = @json(auth()->check());
+
     let currentDate = new Date();
     let selectedDate = new Date();
     let hasAvailableRoomsBelow = false;
@@ -257,8 +266,6 @@ document.addEventListener('DOMContentLoaded', function() {
                             <span class="${numberClasses}">${dayCount}</span>
                             ${todayBadge}
                         </div>
-                        <span class="booking-label hidden lg:block text-[11px] font-semibold text-[#94a3b8] leading-tight text-left w-full truncate"></span>
-                        <span class="booking-indicator lg:hidden h-1.5 w-1.5 rounded-full hidden"></span>
                     </div>
                 </div>`;
                 dayCount++;
@@ -304,20 +311,6 @@ document.addEventListener('DOMContentLoaded', function() {
         if (numberEl && !isSelected) {
             numberEl.classList.remove('text-[#334155]', 'bg-purple-100', 'text-purple-700');
             numberEl.classList.add('bg-gradient-to-br', 'from-emerald-500', 'to-emerald-600', 'text-white', 'shadow-md', 'shadow-emerald-500/30');
-        }
-
-        const labelEl = dayEl.querySelector('.booking-label');
-        if (labelEl && bookings && bookings.length > 0) {
-            const extraCount = bookings.length > 1 ? ` (+${bookings.length - 1})` : '';
-            labelEl.textContent = bookings[0].room_name + extraCount;
-            labelEl.classList.remove('text-[#94a3b8]');
-            labelEl.classList.add('text-emerald-600');
-        }
-
-        const indicator = dayEl.querySelector('.booking-indicator');
-        if (indicator) {
-            indicator.classList.remove('hidden');
-            indicator.classList.add('bg-emerald-500');
         }
     }
 
@@ -452,6 +445,17 @@ document.addEventListener('DOMContentLoaded', function() {
                    </div>`
                 : '';
 
+            const actionFooter = isAuthenticated
+                ? `<div class="flex items-center gap-2.5 pt-4 border-t border-[#eef1f8]">
+                       <a href="${room.book_url}" class="btn-modern btn-primary flex-1 justify-center text-xs py-2.5">
+                           Book Now
+                       </a>
+                       <a href="${room.show_url}" class="btn-modern btn-secondary text-xs py-2.5 px-4">
+                           Details
+                       </a>
+                   </div>`
+                : '';
+
             return `
                 <div class="modern-card p-6 flex flex-col justify-between hover:shadow-lg transition-all duration-200">
                     <div>
@@ -479,21 +483,14 @@ document.addEventListener('DOMContentLoaded', function() {
                             </span>
                         </div>
 
-                        <p class="text-xs text-[#64748b] line-clamp-2 mb-4 leading-relaxed">
+                        <p class="text-xs text-[#64748b] line-clamp-2 leading-relaxed ${isAuthenticated ? 'mb-4' : ''}">
                             ${escapeHtml(room.description)}
                         </p>
 
                         ${bookedSlotsNotice}
                     </div>
 
-                    <div class="flex items-center gap-2.5 pt-4 border-t border-[#eef1f8]">
-                        <a href="${room.book_url}" class="btn-modern btn-primary flex-1 justify-center text-xs py-2.5">
-                            Book Now
-                        </a>
-                        <a href="${room.show_url}" class="btn-modern btn-secondary text-xs py-2.5 px-4">
-                            Details
-                        </a>
-                    </div>
+                    ${actionFooter}
                 </div>
             `;
         }).join('');
