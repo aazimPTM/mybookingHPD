@@ -141,6 +141,8 @@
                 <!-- Right Side -->
                 <div class="flex items-center gap-2 sm:gap-3 flex-shrink-0">
                     @auth
+{{--                        <x-notification-bell />--}}
+
                         <div class="hidden sm:flex items-center gap-2.5">
                             <a href="{{ route('profile.show') }}"
                                class="flex items-center gap-2.5 px-2 py-1 rounded-xl hover:bg-[#f8f9fc] transition-all group">

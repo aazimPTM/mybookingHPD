@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Models\Booking;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -14,7 +15,7 @@ class BookingEmail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    protected $booking;
+    protected Booking $booking;
 
     /**
      * Create a new message instance.
@@ -39,8 +40,15 @@ class BookingEmail extends Mailable
      */
     public function content(): Content
     {
+        $view = 'emails.new_booking';
+        if ($this->booking->status == 'approved') {
+            $view = 'emails.booking_approved';
+        } elseif ($this->booking->status == 'rejected') {
+            $view = 'emails.booking_rejected';
+        }
+
         return new Content(
-            view: 'emails.new_booking', // Links to resources/views/emails/welcome.blade.php
+            view: $view, // Links to resources/views/emails/welcome.blade.php
             with: [
                 'booking' => $this->booking,
             ],

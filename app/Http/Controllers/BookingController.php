@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\SendEmailJob;
 use App\Models\Booking;
 use App\Models\Room;
 use App\Models\User;
@@ -11,6 +12,7 @@ use App\Notifications\BookingCancelledNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
 class BookingController extends Controller
@@ -96,10 +98,10 @@ class BookingController extends Controller
         ]);
 
         // Notify user
-        $booking->user->notifyNow(new BookingSubmittedNotification($booking));
+//        $booking->user->notifyNow(new BookingSubmittedNotification($booking));
 
-        // Notify all admins
-        User::where('is_admin', true)->each(function (User $admin) use ($booking) {
+        // Notify all room's PIC only
+        User::where('is_admin', true)->whereJsonContains('assigned_rooms', (string) $room->id)->each(function (User $admin) use ($booking) {
             $admin->notifyNow(new AdminNewBookingNotification($booking));
 
             event(new \App\Events\RealtimeNotificationEvent(
@@ -109,6 +111,15 @@ class BookingController extends Controller
                 actionUrl: route('admin.bookings.index', [], false)
             ));
         });
+
+        // Send email notification to applicant & PIC
+        try {
+            Log::info('Sending booking email notification');
+            SendEmailJob::dispatch($booking);
+        } catch (\Exception $exception) {
+            Log::error('Error sending booking #' . $booking->id . ' email: ' . $exception->getMessage());
+        }
+
 
         if ($hasPendingConflict) {
             return redirect()->route('dashboard')

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Events\RealtimeNotificationEvent;
 use App\Http\Controllers\Controller;
+use App\Jobs\SendEmailJob;
 use App\Models\Booking;
 use App\Models\Room;
 use App\Notifications\BookingApprovedNotification;
@@ -11,6 +12,7 @@ use App\Notifications\BookingRejectedNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
 class BookingController extends Controller
@@ -23,25 +25,25 @@ class BookingController extends Controller
     {
         $user = Auth::user();
         $status = $request->query('status', 'all');
-        
+
         $query = Booking::with(['user', 'room'])->orderByDesc('created_at');
 
         // If user is admin (not super), filter by assigned rooms only
         if ($user->isAdmin() && !$user->isSuper()) {
             $assignedRoomIds = $user->assigned_rooms ?? [];
-            
+
             if (empty($assignedRoomIds)) {
                 // Admin has no assigned rooms - show empty state
                 $bookings = $query->whereRaw('1 = 0')->paginate(10)->withQueryString();
                 $pendingCount = 0;
                 $approvedCount = 0;
                 $rejectedCount = 0;
-                
+
                 return view('admin.bookings.index', compact(
                     'bookings', 'status', 'pendingCount', 'approvedCount', 'rejectedCount'
                 ));
             }
-            
+
             $query->whereIn('room_id', $assignedRoomIds);
         }
 
@@ -50,12 +52,12 @@ class BookingController extends Controller
         }
 
         $bookings = $query->paginate(10)->withQueryString();
-        
+
         // Counts should also be filtered for admin
         $pendingQuery = Booking::where('status', Booking::STATUS_PENDING);
         $approvedQuery = Booking::where('status', Booking::STATUS_APPROVED);
         $rejectedQuery = Booking::where('status', Booking::STATUS_REJECTED);
-        
+
         if ($user->isAdmin() && !$user->isSuper()) {
             $assignedRoomIds = $user->assigned_rooms ?? [];
             if (!empty($assignedRoomIds)) {
@@ -68,7 +70,7 @@ class BookingController extends Controller
                 $rejectedQuery->whereRaw('1 = 0');
             }
         }
-        
+
         $pendingCount = $pendingQuery->count();
         $approvedCount = $approvedQuery->count();
         $rejectedCount = $rejectedQuery->count();
@@ -85,7 +87,7 @@ class BookingController extends Controller
     public function updateStatus(Request $request, Booking $booking): RedirectResponse
     {
         $user = Auth::user();
-        
+
         // Check if user can manage this room
         if (!$user->canManageRoom($booking->room_id)) {
             abort(403, 'You do not have permission to manage bookings for this room.');
@@ -139,6 +141,14 @@ class BookingController extends Controller
                 actionUrl: route('rooms.index', [], false),
                 icon: ''
             ));
+        }
+
+        // Sent email notification
+        try {
+            Log::info('Sending booking email notification to ' . $booking->user->email);
+            SendEmailJob::dispatch($booking);
+        } catch (\Exception $exception) {
+            Log::error('Error sending booking #' . $booking->id . ' status email: ' . $exception->getMessage());
         }
 
         $action = $validated['status'] === Booking::STATUS_APPROVED ? 'approved' : 'rejected';

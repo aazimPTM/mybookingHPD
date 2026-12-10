@@ -3,7 +3,7 @@
 
 @section('content')
 
-    <x-hero-banner 
+    <x-hero-banner
         title="Booking Approvals"
         subtitle="Review and manage all booking requests from users. Approve or reject with one click."
         :label="'Admin Panel · ' . now()->format('l, d F Y')">
@@ -127,7 +127,7 @@
                         @foreach($bookings as $booking)
                             <tr class="group hover:bg-[#fafbff] transition-all duration-150 {{ $booking->isPending() ? 'bg-amber-50/30' : '' }}">
                                 <td class="px-6 py-5">
-                                    <span class="text-xs font-mono font-bold text-[#94a3b8] bg-[#f1f4f9] px-2 py-1 rounded-md">#{{ $booking->id }}</span>
+                                    <span class="text-xs font-mono font-bold text-[#94a3b8] bg-[#f1f4f9] px-2 py-1 rounded-md">#{{ $booking->getId() }}</span>
                                 </td>
                                 <td class="px-6 py-5">
                                     <div class="flex items-center gap-2.5">
@@ -235,7 +235,7 @@
                         </div>
                         <div>
                             <h3 class="text-lg font-extrabold text-[#0f1419]">Booking Details</h3>
-                            <p class="text-xs text-[#94a3b8] font-semibold">Booking ID #{{ $booking->id }} · Submitted {{ $booking->created_at->format('j M Y, g:i A') }}</p>
+                            <p class="text-xs text-[#94a3b8] font-semibold">Booking ID #{{ $booking->getId() }} · Submitted {{ $booking->created_at->format('j M Y, g:i A') }}</p>
                         </div>
                     </div>
                     <x-badge :status="$booking->status" />

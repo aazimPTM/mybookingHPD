@@ -130,4 +130,8 @@ class Booking extends Model
     {
         return $this->isCancelled() && $this->cancelledBy?->is_admin === true;
     }
+
+    public function getId(): string {
+        return $this->created_at->format('ymd') . str_pad($this->id, 5, '0', STR_PAD_LEFT);
+    }
 }

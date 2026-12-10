@@ -54,7 +54,7 @@
                                 <div style="padding: 16px 20px; border-bottom: 1px solid rgba(124, 58, 237, 0.1); text-align: center;">
                                     <p style="margin: 0 0 4px 0; font-size: 9px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.12em;">Booking Reference</p>
                                     <span style="font-family: 'SF Mono', Monaco, monospace; font-size: 14px; font-weight: 800; color: #7c3aed;">
-                                        #{{ $booking->id ?? '12345' }}
+                                        #{{ $booking->getId() }}
                                     </span>
                                 </div>
 
@@ -144,12 +144,12 @@
                     <tr>
                         <td style="padding: 0 32px 28px 32px; text-align: center;">
                             <div style="height: 1px; background: linear-gradient(90deg, transparent, #eef1f8, transparent); margin-bottom: 20px;"></div>
-                            
+
                             <!-- MyBookingHPD Brand -->
                             <p style="margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.03em; line-height: 1;">
                                 <span style="color: #0f1419;">MyBooking</span><span style="color: #6366f1;">HPD</span>
                             </p>
-                            
+
                             <p style="margin: 6px 0 0 0; font-size: 11px; color: #94a3b8; font-weight: 500;">
                                 Hospital Port Dickson · Room Booking System
                             </p>
