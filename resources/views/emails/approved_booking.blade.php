@@ -61,13 +61,6 @@
                             <div style="padding: 16px 20px; border-bottom: 1px solid rgba(124, 58, 237, 0.08);">
                                 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                                     <tr>
-                                        <td width="40" valign="middle">
-                                            <div style="width: 32px; height: 32px; background: linear-gradient(135deg, #ede9fe, #f3e8ff); border-radius: 8px; text-align: center; line-height: 32px;">
-                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle; margin-top: -2px;">
-                                                    <path d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21"/>
-                                                </svg>
-                                            </div>
-                                        </td>
                                         <td valign="middle" style="padding-left: 12px;">
                                             <p style="margin: 0 0 2px 0; font-size: 9px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.12em;">Room</p>
                                             <p style="margin: 0; font-size: 15px; font-weight: 800; color: #0f1419;">{{ $booking->room->name ?? 'Room Name' }}</p>
@@ -82,13 +75,6 @@
                             <div style="padding: 16px 20px;{{ isset($booking->purpose) && $booking->purpose ? ' border-bottom: 1px solid rgba(124, 58, 237, 0.08);' : '' }}">
                                 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                                     <tr>
-                                        <td width="40" valign="middle">
-                                            <div style="width: 32px; height: 32px; background: linear-gradient(135deg, #fef3c7, #fde68a); border-radius: 8px; text-align: center; line-height: 32px;">
-                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle; margin-top: -2px;">
-                                                    <path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5"/>
-                                                </svg>
-                                            </div>
-                                        </td>
                                         <td valign="middle" style="padding-left: 12px;">
                                             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                                                 <tr>
@@ -110,13 +96,6 @@
                                 <div style="padding: 16px 20px;">
                                     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                                         <tr>
-                                            <td width="40" valign="middle">
-                                                <div style="width: 32px; height: 32px; background: linear-gradient(135deg, #cffafe, #a5f3fc); border-radius: 8px; text-align: center; line-height: 32px;">
-                                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0891b2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle; margin-top: -2px;">
-                                                        <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                                                    </svg>
-                                                </div>
-                                            </td>
                                             <td valign="middle" style="padding-left: 12px;">
                                                 <p style="margin: 0 0 2px 0; font-size: 9px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.12em;">Purpose</p>
                                                 <p style="margin: 0; font-size: 13px; font-weight: 600; color: #334155; line-height: 1.4;">{{ $booking->purpose }}</p>
