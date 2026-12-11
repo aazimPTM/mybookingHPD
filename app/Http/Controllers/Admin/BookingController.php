@@ -122,7 +122,7 @@ class BookingController extends Controller
 
         // Dispatch in-app notification AND WebSocket event to the user
         if ($booking->status === Booking::STATUS_APPROVED) {
-            $booking->user->notifyNow(new BookingApprovedNotification($booking));
+//            $booking->user->notifyNow(new BookingApprovedNotification($booking));
 
             event(new RealtimeNotificationEvent(
                 user: $booking->user,
@@ -132,7 +132,7 @@ class BookingController extends Controller
                 icon: ''
             ));
         } elseif ($booking->status === Booking::STATUS_REJECTED) {
-            $booking->user->notifyNow(new BookingRejectedNotification($booking));
+//            $booking->user->notifyNow(new BookingRejectedNotification($booking));
 
             event(new RealtimeNotificationEvent(
                 user: $booking->user,
@@ -153,6 +153,6 @@ class BookingController extends Controller
 
         $action = $validated['status'] === Booking::STATUS_APPROVED ? 'approved' : 'rejected';
 
-        return back()->with('success', "Booking #{$booking->id} has been {$action} successfully.");
+        return back()->with('success', "Booking #{$booking->getId()} has been {$action} successfully.");
     }
 }

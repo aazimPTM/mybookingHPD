@@ -102,7 +102,7 @@ class BookingController extends Controller
 
         // Notify all room's PIC only
         User::where('is_admin', true)->whereJsonContains('assigned_rooms', (string) $room->id)->each(function (User $admin) use ($booking) {
-            $admin->notifyNow(new AdminNewBookingNotification($booking));
+//            $admin->notifyNow(new AdminNewBookingNotification($booking));
 
             event(new \App\Events\RealtimeNotificationEvent(
                 user: $admin,
@@ -144,7 +144,7 @@ class BookingController extends Controller
             return back()->with('error', 'Only pending bookings can be cancelled.');
         }
 
-        $booking->user->notifyNow(new BookingCancelledNotification($booking));
+//        $booking->user->notifyNow(new BookingCancelledNotification($booking));
 
         $booking->update([
             'status'       => Booking::STATUS_CANCELLED,

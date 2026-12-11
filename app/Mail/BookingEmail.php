@@ -30,8 +30,16 @@ class BookingEmail extends Mailable
      */
     public function envelope(): Envelope
     {
+        $id = $this->booking->getId();
+        $subject = 'MyBookingHPD - 📝 Booking Application #' . $id;
+        if ($this->booking->status == 'approved') {
+            $subject = 'MyBookingHPD - ✅ Booking Approved #' . $id;
+        } elseif ($this->booking->status == 'rejected') {
+            $subject = 'MyBookingHPD - ❌ Booking Rejected - #' . $id;
+        }
+
         return new Envelope(
-            subject: 'New Booking Notification',
+            subject: $subject,
         );
     }
 
@@ -42,13 +50,13 @@ class BookingEmail extends Mailable
     {
         $view = 'emails.new_booking';
         if ($this->booking->status == 'approved') {
-            $view = 'emails.booking_approved';
+            $view = 'emails.approved_booking';
         } elseif ($this->booking->status == 'rejected') {
-            $view = 'emails.booking_rejected';
+            $view = 'emails.rejected_booking';
         }
 
         return new Content(
-            view: $view, // Links to resources/views/emails/welcome.blade.php
+            view: $view,
             with: [
                 'booking' => $this->booking,
             ],

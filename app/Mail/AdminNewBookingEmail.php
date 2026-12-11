@@ -31,7 +31,7 @@ class AdminNewBookingEmail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'New Booking Notification',
+            subject: 'MyBookingHPD - 📋 New Booking Request',
         );
     }
 

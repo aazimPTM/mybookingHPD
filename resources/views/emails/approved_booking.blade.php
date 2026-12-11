@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Booking Submitted</title>
+    <title>Booking Approved</title>
 </head>
 <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8f9fc; color: #0f1419;">
 
@@ -16,10 +16,10 @@
                 <tr>
                     <td style="background: linear-gradient(135deg, #4c1d95 0%, #7c3aed 45%, #6366f1 100%); padding: 48px 32px 44px 32px; text-align: center;">
                         <h1 style="color: #ffffff; margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2;">
-                            Booking Received
+                            Booking Approved
                         </h1>
                         <p style="color: rgba(255, 255, 255, 0.88); margin: 10px 0 0 0; font-size: 14px; font-weight: 500;">
-                            Hi {{ $booking->user->name ?? 'there' }}, we've got your request.
+                            Hi {{ $booking->user->name ?? 'there' }}, good news regarding your request!
                         </p>
                     </td>
                 </tr>

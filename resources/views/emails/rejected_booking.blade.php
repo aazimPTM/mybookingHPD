@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Booking Submitted</title>
+    <title>Booking Rejected</title>
 </head>
 <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8f9fc; color: #0f1419;">
 
@@ -16,10 +16,10 @@
                 <tr>
                     <td style="background: linear-gradient(135deg, #4c1d95 0%, #7c3aed 45%, #6366f1 100%); padding: 48px 32px 44px 32px; text-align: center;">
                         <h1 style="color: #ffffff; margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2;">
-                            Booking Received
+                            Booking Rejected
                         </h1>
                         <p style="color: rgba(255, 255, 255, 0.88); margin: 10px 0 0 0; font-size: 14px; font-weight: 500;">
-                            Hi {{ $booking->user->name ?? 'there' }}, we've got your request.
+                            Hi {{ $booking->user->name ?? 'there' }}, an update on your request.
                         </p>
                     </td>
                 </tr>
@@ -46,7 +46,7 @@
                         </table>
 
                         <p style="font-size: 14px; line-height: 1.6; color: #475569; margin: 0 0 24px 0; text-align: center;">
-                            Your booking request has been reviewed and approved. Please collect the room key from the respective Person-in-Charge ({{ $booking->room->pic ?? 'Kompleks Pengurusan' }}) before your scheduled booking.
+                            Unfortunately, your booking request has been reviewed and rejected. Please submit a new request for a different date, time, or room, or contact {{ $booking->room->pic ?? 'Kompleks Pengurusan' }} for further assistance.
                         </p>
 
                         <div style="background: linear-gradient(135deg, #fafbff 0%, #f5f3ff 100%); border: 1px solid #eef1f8; border-radius: 16px; overflow: hidden; margin: 0 0 24px 0;">
@@ -99,6 +99,18 @@
                                             <td valign="middle" style="padding-left: 12px;">
                                                 <p style="margin: 0 0 2px 0; font-size: 9px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.12em;">Purpose</p>
                                                 <p style="margin: 0; font-size: 13px; font-weight: 600; color: #334155; line-height: 1.4;">{{ $booking->purpose }}</p>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            @endif
+                            @if(isset($booking->notes) && $booking->notes)
+                                <div style="padding: 16px 20px;">
+                                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                                        <tr>
+                                            <td valign="middle" style="padding-left: 12px;">
+                                                <p style="margin: 0 0 2px 0; font-size: 9px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.12em;">Rejection Reason</p>
+                                                <p style="margin: 0; font-size: 13px; font-weight: 600; color: #334155; line-height: 1.4;">{{ $booking->notes }}</p>
                                             </td>
                                         </tr>
                                     </table>
